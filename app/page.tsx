@@ -9,7 +9,6 @@ import PostSequenceContent from '@/components/PostSequenceContent';
 
 export default function Home() {
   const heroRef = useRef<HTMLDivElement>(null);
-  const journeyRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLDivElement>(null);
 
   const { scrollYProgress } = useScroll({
@@ -27,7 +26,7 @@ export default function Home() {
     <motion.main 
       ref={mainRef}
       style={{ backgroundColor }}
-      className="relative overflow-x-hidden min-h-screen"
+      className="relative min-h-screen"
     >
       <Navbar />
       
@@ -37,8 +36,8 @@ export default function Home() {
         <TextOverlays targetRef={heroRef} />
       </div>
 
-      {/* Phase 2: The Journey */}
-      <div ref={journeyRef} className="relative">
+      {/* Phase 2: Post-Sequence Content */}
+      <div className="relative">
         <PostSequenceContent />
       </div>
     </motion.main>

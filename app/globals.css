@@ -1,6 +1,4 @@
 @import "tailwindcss";
-@source "../components";
-@source "../app";
 
 @theme inline {
   --color-primeBlue: #0072BC;

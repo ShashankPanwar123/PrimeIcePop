@@ -35,11 +35,7 @@ export default function HeroCanvas() {
     imagesRef.current = images;
   }, []);
 
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 100,
-    damping: 30,
-    restDelta: 0.001
-  });
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 700, damping: 60, restDelta: 0.001 });
 
   const frameIndex = useTransform(smoothProgress, [0, 1], [0, TOTAL_FRAMES - 1]);
 
@@ -66,14 +62,15 @@ export default function HeroCanvas() {
     // If still no valid image (e.g. at the very start), abort
     if (!img || !img.complete || img.naturalWidth === 0) return;
 
-    // Use actual element dimensions
-    const cw = window.innerWidth;
-    const ch = window.innerHeight;
+    // Use container dimensions for exact fit
+    const rect = canvas.getBoundingClientRect();
+    const cw = rect.width;
+    const ch = rect.height;
     const iw = img.naturalWidth;
     const ih = img.naturalHeight;
     
-    // Contain logic
-    const ratio = Math.min(cw / iw, ch / ih);
+    // True Cover logic: Fill the entire container
+    const ratio = Math.max(cw / iw, ch / ih);
     const nw = iw * ratio;
     const nh = ih * ratio;
     const nx = (cw - nw) / 2;
@@ -95,32 +92,36 @@ export default function HeroCanvas() {
       if (!ctx) return;
 
       const dpr = window.devicePixelRatio || 1;
-      // Set actual size in memory (scaled to account for extra pixel density)
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
+      const rect = canvas.getBoundingClientRect();
       
-      // Normalize coordinate system to use css pixels
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
       ctx.scale(dpr, dpr);
       
-      // Ensure CSS size is 100%
-      canvas.style.width = `100%`;
-      canvas.style.height = `100%`;
-
       drawFrame(Math.floor(frameIndex.get()));
     };
 
     window.addEventListener('resize', handleResize);
-    
-    // Initial setup
-    if (imagesLoaded) {
-      handleResize();
-    }
+    if (imagesLoaded) handleResize();
 
     return () => window.removeEventListener('resize', handleResize);
   }, [imagesLoaded, drawFrame, frameIndex]);
 
   return (
-    <div ref={containerRef} className="relative h-[1400vh] w-full">
+    <div ref={containerRef} className="relative h-[600vh] w-full">
+      {/* SVG Filter for Luma-to-Alpha (Removes Black backgrounds perfectly) */}
+      <svg width="0" height="0" className="absolute">
+        <filter id="remove-black">
+          <feColorMatrix
+            type="matrix"
+            values="1 0 0 0 0
+                    0 1 0 0 0
+                    0 0 1 0 0
+                    1 1 1 0 -1"
+          />
+        </filter>
+      </svg>
+
       <div className="sticky top-0 left-0 w-full h-screen flex items-center justify-center overflow-hidden">
         {!imagesLoaded && (
           <div className="absolute inset-0 flex items-center justify-center bg-primeBlue z-10">
@@ -129,8 +130,11 @@ export default function HeroCanvas() {
         )}
         <canvas
           ref={canvasRef}
-          className="w-full h-full object-contain"
-          style={{ mixBlendMode: 'screen' }}
+          className="w-full h-full"
+          style={{ 
+            filter: 'url(#remove-black)',
+            WebkitFilter: 'url(#remove-black)'
+          }}
         />
       </div>
     </div>
